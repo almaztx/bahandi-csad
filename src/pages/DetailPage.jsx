@@ -1,10 +1,12 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
 import { useCart } from "../context/CartContext";
+
+import { useAuth } from "../context/AuthContext";
 
 const DetailPage = () => {
     const { id } = useParams();
@@ -14,6 +16,9 @@ const DetailPage = () => {
     const [item, setItem] = useState(null);
     const [comments, setComments] = useState([]);
     const [newComment, setNewComment] = useState("");
+
+    const { user } = useAuth();
+    const navigate = useNavigate();
 
     const { addToCart } = useCart();
 
@@ -48,10 +53,14 @@ const DetailPage = () => {
         e.preventDefault();
         if (!newComment.trim()) return;
 
+        if (!user) {
+            navigate("/login", { state: { from: location.pathname } });
+        }
+
         const commentData = {
             productId: Number(id),
             category,
-            author: "Пользователь",
+            author: user.email,
             text: newComment,
             date: new Date().toISOString(),
         };
@@ -143,25 +152,53 @@ const DetailPage = () => {
                             )}
                         </div>
 
-                        <form
-                            onSubmit={handleAddComment}
-                            className="border-t pt-6"
-                        >
-                            <textarea
-                                value={newComment}
-                                onChange={(e) => setNewComment(e.target.value)}
-                                placeholder="Поделитесь своим мнением..."
-                                rows="3"
-                                className="w-full p-4 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#009746]/30 focus:border-[#009746] resize-none"
-                                required
-                            />
-                            <button
-                                type="submit"
-                                className="mt-4 bg-[#009746] hover:bg-[#007a3d] text-white font-bold py-3 px-8 rounded-xl transition-all shadow-md hover:shadow-lg"
+                        {user ? (
+                            <form
+                                onSubmit={handleAddComment}
+                                className="border-t pt-6"
                             >
-                                Отправить
-                            </button>
-                        </form>
+                                <div className="flex items-center gap-3 mb-4">
+                                    <div className="w-10 h-10 bg-[#009746] rounded-full flex items-center justify-center text-white font-bold">
+                                        {user.email[0].toUpperCase()}
+                                    </div>
+                                    <span className="font-medium text-gray-700">
+                                        {user.email}
+                                    </span>
+                                </div>
+                                <textarea
+                                    value={newComment}
+                                    onChange={(e) =>
+                                        setNewComment(e.target.value)
+                                    }
+                                    placeholder="Поделитесь впечатлениями..."
+                                    rows="3"
+                                    className="w-full p-4 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#009746]/30 focus:border-[#009746] resize-none"
+                                    required
+                                />
+                                <button
+                                    type="submit"
+                                    className="mt-4 bg-[#009746] hover:bg-[#007a3d] text-white font-bold py-3 px-8 rounded-xl transition-all shadow-md hover:shadow-lg"
+                                >
+                                    Отправить отзыв
+                                </button>
+                            </form>
+                        ) : (
+                            <div className="border-t pt-6 text-center">
+                                <p className="text-gray-600 mb-4">
+                                    Войдите, чтобы оставить отзыв
+                                </p>
+                                <button
+                                    onClick={() =>
+                                        navigate("/login", {
+                                            state: { from: location.pathname },
+                                        })
+                                    }
+                                    className="bg-[#009746] hover:bg-[#007a3d] text-white font-bold py-3 px-8 rounded-xl transition-all shadow-md hover:shadow-lg"
+                                >
+                                    Войти
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
             </main>
